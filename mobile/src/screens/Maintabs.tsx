@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import ModelosTab from './ModelosTab';
 
 type Tab = 'hoje' | 'modelos' | 'cardio';
 
@@ -54,39 +55,6 @@ export default function MainTabs() {
     </ScrollView>
   );
 
-  const renderModelos = () => (
-    <ScrollView contentContainerStyle={styles.scrollContent}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Modelos de Treino</Text>
-        <TouchableOpacity style={[styles.smallButton, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.smallButtonText, { color: colors.primaryText }]}>+ Novo</Text>
-        </TouchableOpacity>
-      </View>
-
-      {[
-        { titulo: 'A - Peito, Ombros e Tríceps', desc: 'Foco em empurrar • 5 exercícios' },
-        { titulo: 'B - Costas e Bíceps', desc: 'Foco em puxadas e remadas • 5 exercícios' },
-        { titulo: 'C - Pernas Completas', desc: 'Quadríceps, posterior e panturrilha • 6 exercícios' },
-      ].map((m, i) => (
-        <View
-          key={i}
-          style={[styles.card, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-        >
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{m.titulo}</Text>
-          <Text style={[styles.cardSubtitle, { color: colors.textMuted, marginTop: 4 }]}>
-            {m.desc}
-          </Text>
-          <TouchableOpacity
-            style={[styles.inlineButton, { backgroundColor: colors.primary }]}
-          >
-            <Ionicons name="play" size={14} color={colors.primaryText} />
-            <Text style={[styles.inlineButtonText, { color: colors.primaryText }]}>Iniciar</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
-    </ScrollView>
-  );
-
   const renderCardio = () => (
     <ScrollView contentContainerStyle={styles.scrollContent}>
       <View style={styles.sectionHeader}>
@@ -123,7 +91,7 @@ export default function MainTabs() {
           <Text style={[styles.brand, { color: colors.text }]}>
             SKADI <Text style={{ color: colors.primary }}>FIT</Text>
           </Text>
-          <Text style={[styles.date, { color: colors.textMuted }]}>Quarta-feira, 16 Dez</Text>
+          <Text style={[styles.date, { color: colors.textMuted }]}>Quinta-feira, 17 Dez</Text>
         </View>
         <TouchableOpacity
           onPress={toggleTheme}
@@ -140,7 +108,7 @@ export default function MainTabs() {
       {/* Conteúdo da aba ativa */}
       <View style={{ flex: 1 }}>
         {activeTab === 'hoje' && renderHoje()}
-        {activeTab === 'modelos' && renderModelos()}
+        {activeTab === 'modelos' && <ModelosTab />}
         {activeTab === 'cardio' && renderCardio()}
       </View>
 
@@ -265,17 +233,6 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 20, fontWeight: '700' },
   smallButton: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   smallButtonText: { fontSize: 13, fontWeight: '700' },
-  inlineButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-    marginTop: 12,
-  },
-  inlineButtonText: { fontSize: 13, fontWeight: '700' },
   progressBarBg: { height: 8, borderRadius: 4, marginTop: 14, overflow: 'hidden' },
   progressBarFill: { height: '100%', borderRadius: 4 },
   tabBar: {
