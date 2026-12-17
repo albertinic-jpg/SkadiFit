@@ -1,6 +1,9 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type ThemeMode = 'dark' | 'light';
+
+const THEME_STORAGE_KEY = '@skadi_fit:theme';
 
 interface ThemeColors {
   background: string;
@@ -49,8 +52,20 @@ const ThemeContext = createContext<ThemeContextData>({} as ThemeContextData);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<ThemeMode>('dark');
 
+  useEffect(() => {
+    AsyncStorage.getItem(THEME_STORAGE_KEY).then((saved) => {
+      if (saved === 'light' || saved === 'dark') {
+        setMode(saved);
+      }
+    });
+  }, []);
+
   const toggleTheme = () => {
-    setMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setMode((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      AsyncStorage.setItem(THEME_STORAGE_KEY, next);
+      return next;
+    });
   };
 
   return (
