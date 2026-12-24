@@ -43,6 +43,7 @@ export default function TreinoAtivoModal({
   const { colors } = useTheme();
   const [exercicios, setExercicios] = useState<ExercicioAtivo[]>([]);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Cronômetro de descanso (em segundos)
   const [descansoRestante, setDescansoRestante] = useState(0);
@@ -81,8 +82,7 @@ export default function TreinoAtivoModal({
       const formatados: ExercicioAtivo[] = (data || []).map((item: any) => {
         const qtdSeries = item.series_alvo || 3;
         const repsAlvo = item.repeticoes_alvo ? String(item.repeticoes_alvo) : '10';
-        const nomeEx =
-          item.exercicios_catalogo?.nome || 'Exercício';
+        const nomeEx = item.exercicios_catalogo?.nome || 'Exercício';
 
         const series: SerieItem[] = Array.from({ length: qtdSeries }, (_, i) => ({
           numero: i + 1,
@@ -169,6 +169,72 @@ export default function TreinoAtivoModal({
     setTimerAtivo(true);
   }
 
+  async function salvarEFinalizar(concluidas: number, totalSeries: number) {
+    setSaving(true);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      setSaving(false);
+      Alert.alert('Erro', 'Usuário não autenticado.');
+      return;
+    }
+
+    const { data: sessao, error: sessaoErr } = await supabase
+      .from('treino_sessoes')
+      .insert({
+        usuario_id: user.id,
+        rotina_id: rotinaId,
+        nome_modelo: nomeModelo || 'Treino Ativo',
+        duracao_seg: segundosTreino,
+        series_concluidas: concluidas,
+        series_totais: totalSeries,
+      })
+      .select('id')
+      .single();
+
+    if (sessaoErr || !sessao) {
+      setSaving(false);
+      Alert.alert(
+        'Erro ao salvar treino',
+        sessaoErr?.message || 'Não foi possível registrar a sessão.'
+      );
+      return;
+    }
+
+    const seriesPayload = exercicios.flatMap((ex) =>
+      ex.series.map((s) => ({
+        sessao_id: sessao.id,
+        exercicio_nome: ex.nome,
+        numero_serie: s.numero,
+        peso_kg: s.peso ? Number(s.peso.replace(',', '.')) : null,
+        repeticoes: s.reps || null,
+        concluida: s.concluida,
+      }))
+    );
+
+    if (seriesPayload.length > 0) {
+      const { error: seriesErr } = await supabase
+        .from('treino_sessao_series')
+        .insert(seriesPayload);
+
+      if (seriesErr) {
+        setSaving(false);
+        Alert.alert(
+          'Aviso',
+          `Sessão salva, mas houve erro nas séries: ${seriesErr.message}`
+        );
+        return;
+      }
+    }
+
+    setSaving(false);
+    setTimerAtivo(false);
+    Alert.alert('Treino salvo!', 'Sua sessão foi registrada no histórico.');
+    onClose();
+  }
+
   function finalizarTreino() {
     const totalSeries = exercicios.reduce((acc, ex) => acc + ex.series.length, 0);
     const concluidas = exercicios.reduce(
@@ -182,11 +248,16 @@ export default function TreinoAtivoModal({
       [
         { text: 'Continuar', style: 'cancel' },
         {
-          text: 'Finalizar',
+          text: 'Descartar',
+          style: 'destructive',
           onPress: () => {
             setTimerAtivo(false);
             onClose();
           },
+        },
+        {
+          text: 'Salvar e Finalizar',
+          onPress: () => salvarEFinalizar(concluidas, totalSeries),
         },
       ]
     );
@@ -212,11 +283,15 @@ export default function TreinoAtivoModal({
           </View>
 
           <TouchableOpacity
-            style={[styles.finishBtn, { backgroundColor: colors.primary }]}
+            style={[
+              styles.finishBtn,
+              { backgroundColor: colors.primary, opacity: saving ? 0.6 : 1 },
+            ]}
+            disabled={saving}
             onPress={finalizarTreino}
           >
             <Text style={[styles.finishBtnText, { color: colors.primaryText }]}>
-              Finalizar
+              {saving ? 'Salvando...' : 'Finalizar'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -297,7 +372,12 @@ export default function TreinoAtivoModal({
                   <Text style={[styles.colHeader, { color: colors.textMuted, flex: 1 }]}>
                     Reps
                   </Text>
-                  <Text style={[styles.colHeader, { color: colors.textMuted, width: 40, textAlign: 'center' }]}>
+                  <Text
+                    style={[
+                      styles.colHeader,
+                      { color: colors.textMuted, width: 40, textAlign: 'center' },
+                    ]}
+                  >
                     OK
                   </Text>
                 </View>
@@ -305,10 +385,7 @@ export default function TreinoAtivoModal({
                 {ex.series.map((s) => (
                   <View
                     key={s.numero}
-                    style={[
-                      styles.serieRow,
-                      s.concluida && { opacity: 0.6 },
-                    ]}
+                    style={[styles.serieRow, s.concluida && { opacity: 0.6 }]}
                   >
                     <Text style={[styles.serieNum, { color: colors.text, width: 36 }]}>
                       {s.numero}
