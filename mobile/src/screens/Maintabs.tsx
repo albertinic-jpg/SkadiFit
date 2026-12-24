@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import ModelosTab from './ModelosTab';
 import CardioTab from './CardioTab';
+import HojeTab from './HojeTab';
 
 type Tab = 'hoje' | 'modelos' | 'cardio';
 
@@ -108,7 +109,7 @@ export default function MainTabs() {
 
       {/* Conteúdo da aba ativa */}
       <View style={{ flex: 1 }}>
-        {activeTab === 'hoje' && renderHoje()}
+        {activeTab === 'hoje' && <HojeTab />}
         {activeTab === 'modelos' && <ModelosTab />}
         {activeTab === 'cardio' && <CardioTab />}
       </View>
