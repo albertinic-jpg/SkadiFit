@@ -3,122 +3,92 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
   StyleSheet,
+  SafeAreaView,
+  Platform,
+  StatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import HojeTab from './HojeTab';
 import ModelosTab from './ModelosTab';
 import CardioTab from './CardioTab';
-import HojeTab from './HojeTab';
+import HistoricoTab from './HistoricoTab';
 
-type Tab = 'hoje' | 'modelos' | 'cardio';
+type TabKey = 'hoje' | 'modelos' | 'cardio' | 'historico';
 
-export default function MainTabs() {
-  const { mode, colors, toggleTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState<Tab>('hoje');
+export default function Maintabs() {
+  const { colors, isDark, toggleTheme } = useTheme();
+  const [activeTab, setActiveTab] = useState<TabKey>('hoje');
 
-  const renderHoje = () => (
-    <ScrollView contentContainerStyle={styles.scrollContent}>
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-        <Text style={[styles.cardSubtitle, { color: colors.textMuted }]}>Treino de Hoje</Text>
-        <Text style={[styles.cardTitle, { color: colors.text }]}>A - Peito, Ombros e Tríceps</Text>
-
-        <View style={[styles.progressCircle, { borderColor: colors.primary }]}>
-          <Text style={[styles.progressNumber, { color: colors.text }]}>0/5</Text>
-          <Text style={[styles.progressLabel, { color: colors.textMuted }]}>exercícios</Text>
-        </View>
-
-        <TouchableOpacity style={[styles.primaryButton, { backgroundColor: colors.primary }]}>
-          <Ionicons name="play" size={18} color={colors.primaryText} />
-          <Text style={[styles.primaryButtonText, { color: colors.primaryText }]}>
-            Iniciar Treino
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {[
-        { nome: 'Supino Reto com Barra', meta: '4 séries × 8-12 reps', carga: '60 kg' },
-        { nome: 'Supino Inclinado com Halteres', meta: '3 séries × 10 reps', carga: '22 kg' },
-        { nome: 'Desenvolvimento com Halteres', meta: '3 séries × 12 reps', carga: '18 kg' },
-      ].map((ex, i) => (
-        <View
-          key={i}
-          style={[styles.exerciseRow, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-        >
-          <View>
-            <Text style={[styles.exerciseName, { color: colors.text }]}>{ex.nome}</Text>
-            <Text style={[styles.exerciseMeta, { color: colors.textMuted }]}>{ex.meta}</Text>
-          </View>
-          <Text style={[styles.exerciseLoad, { color: colors.primary }]}>{ex.carga}</Text>
-        </View>
-      ))}
-    </ScrollView>
-  );
-
-  const renderCardio = () => (
-    <ScrollView contentContainerStyle={styles.scrollContent}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Cardio & Aeróbico</Text>
-        <TouchableOpacity style={[styles.smallButton, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.smallButtonText, { color: colors.primaryText }]}>+ Sessão</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-        <Text style={[styles.cardSubtitle, { color: colors.textMuted }]}>Meta Semanal</Text>
-        <Text style={[styles.cardTitle, { color: colors.text, fontSize: 26, marginTop: 4 }]}>
-          45 / 120 <Text style={{ fontSize: 16, color: colors.textMuted }}>min</Text>
-        </Text>
-        <View style={[styles.progressBarBg, { backgroundColor: colors.inputBg }]}>
-          <View style={[styles.progressBarFill, { backgroundColor: colors.primary, width: '37%' }]} />
-        </View>
-      </View>
-
-      <TouchableOpacity style={[styles.primaryButton, { backgroundColor: colors.primary }]}>
-        <Ionicons name="heart" size={18} color={colors.primaryText} />
-        <Text style={[styles.primaryButtonText, { color: colors.primaryText }]}>
-          Registrar Sessão de Cardio
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
-  );
+  const hojeFormatado = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  });
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        {
+          backgroundColor: colors.background,
+          paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+        },
+      ]}
+    >
       {/* Cabeçalho */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: colors.cardBorder, backgroundColor: colors.background },
+        ]}
+      >
         <View>
-          <Text style={[styles.brand, { color: colors.text }]}>
+          <Text style={[styles.brandTitle, { color: colors.text }]}>
             SKADI <Text style={{ color: colors.primary }}>FIT</Text>
           </Text>
-          <Text style={[styles.date, { color: colors.textMuted }]}>Quinta-feira, 17 Dez</Text>
+          <Text style={[styles.dateSubtitle, { color: colors.textMuted }]}>
+            {hojeFormatado.charAt(0).toUpperCase() + hojeFormatado.slice(1)}
+          </Text>
         </View>
+
         <TouchableOpacity
+          style={[
+            styles.themeBtn,
+            { backgroundColor: colors.card, borderColor: colors.cardBorder },
+          ]}
           onPress={toggleTheme}
-          style={[styles.themeToggle, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
         >
           <Ionicons
-            name={mode === 'dark' ? 'sunny' : 'moon'}
+            name={isDark ? 'sunny-outline' : 'moon-outline'}
             size={20}
             color={colors.primary}
           />
         </TouchableOpacity>
       </View>
 
-      {/* Conteúdo da aba ativa */}
-      <View style={{ flex: 1 }}>
+      {/* Conteúdo da Aba Ativa */}
+      <View style={styles.content}>
         {activeTab === 'hoje' && <HojeTab />}
         {activeTab === 'modelos' && <ModelosTab />}
         {activeTab === 'cardio' && <CardioTab />}
+        {activeTab === 'historico' && <HistoricoTab />}
       </View>
 
-      {/* Barra de abas inferior */}
-      <View style={[styles.tabBar, { backgroundColor: colors.tabBar, borderTopColor: colors.cardBorder }]}>
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('hoje')}>
+      {/* Barra de Navegação Inferior */}
+      <View
+        style={[
+          styles.tabBar,
+          { backgroundColor: colors.card, borderTopColor: colors.cardBorder },
+        ]}
+      >
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => setActiveTab('hoje')}
+        >
           <Ionicons
-            name="calendar-outline"
+            name={activeTab === 'hoje' ? 'today' : 'today-outline'}
             size={22}
             color={activeTab === 'hoje' ? colors.primary : colors.textMuted}
           />
@@ -132,9 +102,12 @@ export default function MainTabs() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('modelos')}>
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => setActiveTab('modelos')}
+        >
           <Ionicons
-            name="barbell-outline"
+            name={activeTab === 'modelos' ? 'barbell' : 'barbell-outline'}
             size={22}
             color={activeTab === 'modelos' ? colors.primary : colors.textMuted}
           />
@@ -148,9 +121,12 @@ export default function MainTabs() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('cardio')}>
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => setActiveTab('cardio')}
+        >
           <Ionicons
-            name="heart-outline"
+            name={activeTab === 'cardio' ? 'flame' : 'flame-outline'}
             size={22}
             color={activeTab === 'cardio' ? colors.primary : colors.textMuted}
           />
@@ -163,85 +139,78 @@ export default function MainTabs() {
             Cardio
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => setActiveTab('historico')}
+        >
+          <Ionicons
+            name={activeTab === 'historico' ? 'time' : 'time-outline'}
+            size={22}
+            color={activeTab === 'historico' ? colors.primary : colors.textMuted}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              { color: activeTab === 'historico' ? colors.primary : colors.textMuted },
+            ]}
+          >
+            Histórico
+          </Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  safeArea: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 14,
+    borderBottomWidth: 1,
   },
-  brand: { fontSize: 22, fontWeight: '800', letterSpacing: 1 },
-  date: { fontSize: 13, marginTop: 2 },
-  themeToggle: {
+  brandTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  dateSubtitle: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  themeBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollContent: { padding: 20, gap: 14 },
-  card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 18,
-  },
-  cardSubtitle: { fontSize: 13 },
-  cardTitle: { fontSize: 18, fontWeight: '700', marginTop: 2 },
-  progressCircle: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 6,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 20,
-  },
-  progressNumber: { fontSize: 28, fontWeight: '800' },
-  progressLabel: { fontSize: 12 },
-  primaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 12,
-  },
-  primaryButtonText: { fontSize: 15, fontWeight: '700' },
-  exerciseRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     borderRadius: 12,
     borderWidth: 1,
-    padding: 16,
-  },
-  exerciseName: { fontSize: 15, fontWeight: '600' },
-  exerciseMeta: { fontSize: 12, marginTop: 3 },
-  exerciseLoad: { fontSize: 15, fontWeight: '700' },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  sectionTitle: { fontSize: 20, fontWeight: '700' },
-  smallButton: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-  smallButtonText: { fontSize: 13, fontWeight: '700' },
-  progressBarBg: { height: 8, borderRadius: 4, marginTop: 14, overflow: 'hidden' },
-  progressBarFill: { height: '100%', borderRadius: 4 },
+  content: {
+    flex: 1,
+  },
   tabBar: {
     flexDirection: 'row',
-    borderTopWidth: 1,
+    justifyContent: 'space-around',
+    alignItems: 'center',
     paddingVertical: 10,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 12,
+    borderTopWidth: 1,
   },
-  tabItem: { flex: 1, alignItems: 'center', gap: 4 },
-  tabLabel: { fontSize: 12, fontWeight: '600' },
+  tabItem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minWidth: 64,
+  },
+  tabLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
 });
