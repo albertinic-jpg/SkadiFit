@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import ModelosTab from './ModelosTab';
+import CardioTab from './CardioTab';
 
 type Tab = 'hoje' | 'modelos' | 'cardio';
 
@@ -109,7 +110,7 @@ export default function MainTabs() {
       <View style={{ flex: 1 }}>
         {activeTab === 'hoje' && renderHoje()}
         {activeTab === 'modelos' && <ModelosTab />}
-        {activeTab === 'cardio' && renderCardio()}
+        {activeTab === 'cardio' && <CardioTab />}
       </View>
 
       {/* Barra de abas inferior */}
