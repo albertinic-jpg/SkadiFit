@@ -72,11 +72,35 @@ export default function TreinoAtivoModal({
         .eq('rotina_id', rotinaId)
         .order('ordem', { ascending: true });
 
-      setLoading(false);
-
       if (error) {
+        setLoading(false);
         Alert.alert('Erro ao carregar exercícios', error.message);
         return;
+      }
+
+      const nomesExercicios = (data || [])
+        .map((item: any) => item.exercicios_catalogo?.nome)
+        .filter(Boolean);
+
+      // Busca o histórico mais recente dessas séries para sugerir carga/reps
+      let ultimasSeriesMap: Record<string, { peso: string; reps: string }> = {};
+      if (nomesExercicios.length > 0) {
+        const { data: histData } = await supabase
+          .from('treino_sessao_series')
+          .select('exercicio_nome, numero_serie, peso_kg, repeticoes')
+          .in('exercicio_nome', nomesExercicios)
+          .order('id', { ascending: false })
+          .limit(200);
+
+        (histData || []).forEach((h: any) => {
+          const chave = `${h.exercicio_nome}_${h.numero_serie}`;
+          if (!ultimasSeriesMap[chave]) {
+            ultimasSeriesMap[chave] = {
+              peso: h.peso_kg !== null && h.peso_kg !== undefined ? String(h.peso_kg) : '',
+              reps: h.repeticoes ? String(h.repeticoes) : '',
+            };
+          }
+        });
       }
 
       const formatados: ExercicioAtivo[] = (data || []).map((item: any) => {
@@ -84,12 +108,16 @@ export default function TreinoAtivoModal({
         const repsAlvo = item.repeticoes_alvo ? String(item.repeticoes_alvo) : '10';
         const nomeEx = item.exercicios_catalogo?.nome || 'Exercício';
 
-        const series: SerieItem[] = Array.from({ length: qtdSeries }, (_, i) => ({
-          numero: i + 1,
-          peso: '',
-          reps: repsAlvo,
-          concluida: false,
-        }));
+        const series: SerieItem[] = Array.from({ length: qtdSeries }, (_, i) => {
+          const num = i + 1;
+          const sugestao = ultimasSeriesMap[`${nomeEx}_${num}`];
+          return {
+            numero: num,
+            peso: sugestao?.peso || '',
+            reps: sugestao?.reps || repsAlvo,
+            concluida: false,
+          };
+        });
 
         return {
           id: item.id,
@@ -99,6 +127,7 @@ export default function TreinoAtivoModal({
       });
 
       setExercicios(formatados);
+      setLoading(false);
     }
 
     carregarExercicios();

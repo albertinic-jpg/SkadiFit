@@ -18,7 +18,8 @@ import HistoricoTab from './HistoricoTab';
 type TabKey = 'hoje' | 'modelos' | 'cardio' | 'historico';
 
 export default function Maintabs() {
-  const { colors, isDark, toggleTheme } = useTheme();
+  const { colors, mode, toggleTheme } = useTheme();
+  const isDark = mode === 'dark';
   const [activeTab, setActiveTab] = useState<TabKey>('hoje');
 
   const hojeFormatado = new Date().toLocaleDateString('pt-BR', {
