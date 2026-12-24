@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../theme/ThemeContext';
+import TreinoAtivoModal from './TreinoAtivoModal';
 
 const DIAS_SEMANA = [
   'Domingo',
@@ -49,6 +50,9 @@ export default function HojeTab() {
   const [configOpen, setConfigOpen] = useState(false);
   const [diaEditando, setDiaEditando] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Modal de treino ativo
+  const [treinoAtivoOpen, setTreinoAtivoOpen] = useState(false);
 
   const carregarDados = useCallback(async () => {
     const {
@@ -188,12 +192,7 @@ export default function HojeTab() {
 
             <TouchableOpacity
               style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-              onPress={() =>
-                Alert.alert(
-                  'Em breve',
-                  'O próximo passo será o modo de treino ativo ao tocar em Iniciar!'
-                )
-              }
+              onPress={() => setTreinoAtivoOpen(true)}
             >
               <Ionicons name="play" size={18} color={colors.primaryText} />
               <Text
@@ -359,6 +358,14 @@ export default function HojeTab() {
           </View>
         </View>
       </Modal>
+
+      {/* Modal de Treino Ativo */}
+      <TreinoAtivoModal
+        visible={treinoAtivoOpen && !!treinoHoje}
+        rotinaId={treinoHoje?.id || null}
+        nomeModelo={treinoHoje?.nome_modelo || ''}
+        onClose={() => setTreinoAtivoOpen(false)}
+      />
     </View>
   );
 }
