@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../theme/ThemeContext';
+import RotinaDetalhesModal from './RotinaDetalhesModal';
 
 interface Rotina {
   id: string;
@@ -34,6 +35,9 @@ export default function ModelosTab() {
   const [nomeModelo, setNomeModelo] = useState('');
   const [descricao, setDescricao] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Estado do Modal de exercícios da rotina
+  const [rotinaSelecionada, setRotinaSelecionada] = useState<Rotina | null>(null);
 
   const carregarRotinas = useCallback(async () => {
     const { data, error } = await supabase
@@ -207,16 +211,35 @@ export default function ModelosTab() {
                   </TouchableOpacity>
                 </View>
 
-                <TouchableOpacity
-                  style={[styles.inlineButton, { backgroundColor: colors.primary }]}
-                >
-                  <Ionicons name="play" size={14} color={colors.primaryText} />
-                  <Text
-                    style={[styles.inlineButtonText, { color: colors.primaryText }]}
+                <View style={styles.cardButtonsRow}>
+                  <TouchableOpacity
+                    style={[styles.inlineButton, { backgroundColor: colors.primary }]}
                   >
-                    Iniciar
-                  </Text>
-                </TouchableOpacity>
+                    <Ionicons name="play" size={14} color={colors.primaryText} />
+                    <Text
+                      style={[styles.inlineButtonText, { color: colors.primaryText }]}
+                    >
+                      Iniciar
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.inlineButton,
+                      {
+                        backgroundColor: colors.inputBg,
+                        borderColor: colors.cardBorder,
+                        borderWidth: 1,
+                      },
+                    ]}
+                    onPress={() => setRotinaSelecionada(m)}
+                  >
+                    <Ionicons name="list" size={14} color={colors.text} />
+                    <Text style={[styles.inlineButtonText, { color: colors.text }]}>
+                      Exercícios
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             );
           })
@@ -292,6 +315,15 @@ export default function ModelosTab() {
           </View>
         </View>
       </Modal>
+
+      {/* Modal de exercícios da rotina */}
+      <RotinaDetalhesModal
+        visible={!!rotinaSelecionada}
+        rotinaId={rotinaSelecionada?.id || null}
+        nomeModelo={rotinaSelecionada?.nome_modelo || ''}
+        onClose={() => setRotinaSelecionada(null)}
+        onUpdated={carregarRotinas}
+      />
     </View>
   );
 }
@@ -311,15 +343,14 @@ const styles = StyleSheet.create({
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   cardTitle: { fontSize: 18, fontWeight: '700' },
   cardSubtitle: { fontSize: 13 },
+  cardButtonsRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
   inlineButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
-    marginTop: 12,
   },
   inlineButtonText: { fontSize: 13, fontWeight: '700' },
   emptyCard: {
@@ -355,7 +386,8 @@ const styles = StyleSheet.create({
   modalBtnOutline: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 12,paddingVertical: 14,
+    borderRadius: 12,
+    paddingVertical: 14,
     alignItems: 'center',
   },
   modalBtnPrimary: {
