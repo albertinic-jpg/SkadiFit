@@ -118,6 +118,63 @@ export default function HistoricoTab() {
     setSeriesDetalhe((data as SerieDetalhe[]) || []);
   }
 
+  function confirmarExcluirTreino(sessao: TreinoSessao) {
+    Alert.alert(
+      'Excluir treino?',
+      `Tem certeza que deseja excluir "${sessao.nome_modelo}" do histórico?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase
+              .from('treino_sessoes')
+              .delete()
+              .eq('id', sessao.id);
+
+            if (error) {
+              Alert.alert('Erro ao excluir treino', error.message);
+              return;
+            }
+
+            setTreinos((prev) => prev.filter((item) => item.id !== sessao.id));
+            if (sessaoSelecionada?.id === sessao.id) {
+              setSessaoSelecionada(null);
+            }
+          },
+        },
+      ]
+    );
+  }
+
+  function confirmarExcluirCardio(cardio: CardioSessao) {
+    Alert.alert(
+      'Excluir cardio?',
+      `Tem certeza que deseja excluir "${cardio.modalidade}" (${cardio.duracao_min} min) do histórico?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase
+              .from('cardio_sessoes')
+              .delete()
+              .eq('id', cardio.id);
+
+            if (error) {
+              Alert.alert('Erro ao excluir cardio', error.message);
+              return;
+            }
+
+            setCardios((prev) => prev.filter((item) => item.id !== cardio.id));
+          },
+        },
+      ]
+    );
+  }
+
   const formatarData = (iso?: string | null) => {
     if (!iso) return 'Data indisponível';
     const d = new Date(iso);
@@ -247,6 +304,8 @@ export default function HistoricoTab() {
                   { backgroundColor: colors.card, borderColor: colors.cardBorder },
                 ]}
                 onPress={() => abrirDetalhes(t)}
+                onLongPress={() => confirmarExcluirTreino(t)}
+                delayLongPress={400}
               >
                 <View style={styles.cardHeader}>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>
@@ -289,12 +348,15 @@ export default function HistoricoTab() {
           </View>
         ) : (
           cardios.map((c) => (
-            <View
+            <TouchableOpacity
               key={c.id}
+              activeOpacity={0.8}
               style={[
                 styles.card,
                 { backgroundColor: colors.card, borderColor: colors.cardBorder },
               ]}
+              onLongPress={() => confirmarExcluirCardio(c)}
+              delayLongPress={400}
             >
               <Text style={[styles.cardTitle, { color: colors.text }]}>
                 {c.modalidade}
@@ -317,7 +379,7 @@ export default function HistoricoTab() {
                   {c.observacao}
                 </Text>
               ) : null}
-            </View>
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>

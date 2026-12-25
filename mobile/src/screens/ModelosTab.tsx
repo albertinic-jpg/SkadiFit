@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../theme/ThemeContext';
 import RotinaDetalhesModal from './RotinaDetalhesModal';
+import TreinoAtivoModal from './TreinoAtivoModal';
 
 interface Rotina {
   id: string;
@@ -38,6 +39,9 @@ export default function ModelosTab() {
 
   // Estado do Modal de exercícios da rotina
   const [rotinaSelecionada, setRotinaSelecionada] = useState<Rotina | null>(null);
+
+  // Estado do Modal de Treino Ativo
+  const [treinoAtivo, setTreinoAtivo] = useState<Rotina | null>(null);
 
   const carregarRotinas = useCallback(async () => {
     const { data, error } = await supabase
@@ -214,6 +218,7 @@ export default function ModelosTab() {
                 <View style={styles.cardButtonsRow}>
                   <TouchableOpacity
                     style={[styles.inlineButton, { backgroundColor: colors.primary }]}
+                    onPress={() => setTreinoAtivo(m)}
                   >
                     <Ionicons name="play" size={14} color={colors.primaryText} />
                     <Text
@@ -323,6 +328,14 @@ export default function ModelosTab() {
         nomeModelo={rotinaSelecionada?.nome_modelo || ''}
         onClose={() => setRotinaSelecionada(null)}
         onUpdated={carregarRotinas}
+      />
+
+      {/* Modal de Treino Ativo */}
+      <TreinoAtivoModal
+        visible={!!treinoAtivo}
+        rotinaId={treinoAtivo?.id || null}
+        nomeModelo={treinoAtivo?.nome_modelo || ''}
+        onClose={() => setTreinoAtivo(null)}
       />
     </View>
   );
