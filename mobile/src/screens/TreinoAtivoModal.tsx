@@ -9,6 +9,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  Vibration,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
@@ -142,12 +143,17 @@ export default function TreinoAtivoModal({
     return () => clearInterval(interval);
   }, [visible]);
 
-  // Contador do descanso
+  // Contador do descanso com vibração e alerta ao zerar
   useEffect(() => {
-    if (!timerAtivo || descansoRestante <= 0) {
-      if (descansoRestante <= 0) setTimerAtivo(false);
+    if (!timerAtivo) return;
+
+    if (descansoRestante <= 0) {
+      setTimerAtivo(false);
+      Vibration.vibrate([0, 400, 200, 400]);
+      Alert.alert('Descanso finalizado!', 'Hora da próxima série.');
       return;
     }
+
     const interval = setInterval(() => {
       setDescansoRestante((prev) => prev - 1);
     }, 1000);
