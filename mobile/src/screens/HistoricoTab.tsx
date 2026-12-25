@@ -203,6 +203,27 @@ export default function HistoricoTab() {
     {}
   );
 
+  // Resumo dos últimos 7 dias
+  const seteDiasAtras = new Date();
+  seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
+
+  const treinosSemana = treinos.filter((t) => {
+    const dataRef = t.finalizado_em || t.data_inicio;
+    return dataRef ? new Date(dataRef) >= seteDiasAtras : false;
+  });
+
+  const seriesSemana = treinosSemana.reduce(
+    (acc, t) => acc + (t.series_concluidas || 0),
+    0
+  );
+
+  const cardioMinSemana = cardios
+    .filter((c) => {
+      const dataRef = c.data_inicio || c.criado_em;
+      return dataRef ? new Date(dataRef) >= seteDiasAtras : false;
+    })
+    .reduce((acc, c) => acc + (c.duracao_min || 0), 0);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -213,6 +234,44 @@ export default function HistoricoTab() {
 
   return (
     <View style={{ flex: 1 }}>
+      {/* Resumo dos últimos 7 dias */}
+      <View
+        style={[
+          styles.summaryCard,
+          { backgroundColor: colors.card, borderColor: colors.cardBorder },
+        ]}
+      >
+        <Text style={[styles.summaryTitle, { color: colors.textMuted }]}>
+          ÚLTIMOS 7 DIAS
+        </Text>
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: colors.primary }]}>
+              {treinosSemana.length}
+            </Text>
+            <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+              Treinos
+            </Text>
+          </View>
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: colors.text }]}>
+              {seriesSemana}
+            </Text>
+            <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+              Séries
+            </Text>
+          </View>
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: colors.primary }]}>
+              {cardioMinSemana}m
+            </Text>
+            <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+              Cardio
+            </Text>
+          </View>
+        </View>
+      </View>
+
       {/* Seletor Treinos / Cardio */}
       <View style={styles.filterRow}>
         <TouchableOpacity
@@ -463,11 +522,39 @@ export default function HistoricoTab() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  summaryCard: {
+    marginHorizontal: 20,
+    marginTop: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+  },
+  summaryTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    marginBottom: 8,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  summaryItem: {
+    alignItems: 'center',
+  },
+  summaryValue: {
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  summaryLabel: {
+    fontSize: 12,
+    marginTop: 2,
+  },
   filterRow: {
     flexDirection: 'row',
     gap: 10,
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 12,
     paddingBottom: 6,
   },
   filterBtn: {
