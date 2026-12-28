@@ -32,8 +32,7 @@ interface Medicao {
 }
 
 export default function PerfilTab() {
-  const { colors, mode, toggleTheme } = useTheme();
-  const isDark = mode === 'dark';
+  const { colors } = useTheme();
 
   const [email, setEmail] = useState<string>('');
   const [perfil, setPerfil] = useState<PerfilSaude | null>(null);
@@ -205,19 +204,6 @@ export default function PerfilTab() {
     );
   }
 
-  function confirmarLogout() {
-    Alert.alert('Sair da conta?', 'Você precisará fazer login novamente.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Sair',
-        style: 'destructive',
-        onPress: async () => {
-          await supabase.auth.signOut();
-        },
-      },
-    ]);
-  }
-
   // Métricas derivadas
   const ultimaMedicao = medicoes.length > 0 ? medicoes[medicoes.length - 1] : null;
   const pesoAtual = ultimaMedicao?.peso_kg ?? null;
@@ -302,7 +288,6 @@ export default function PerfilTab() {
 
     return (
       <Svg width={width} height={height}>
-        {/* Linhas guia horizontais */}
         {[minVal, (minVal + maxVal) / 2, maxVal].map((v, i) => {
           const y = getY(v);
           return (
@@ -328,7 +313,6 @@ export default function PerfilTab() {
           );
         })}
 
-        {/* Linha da meta */}
         {metaY !== null && (
           <Line
             x1={padLeft}
@@ -341,7 +325,6 @@ export default function PerfilTab() {
           />
         )}
 
-        {/* Curva de evolução */}
         {pontosGrafico.length > 1 && (
           <Path
             d={pathD}
@@ -353,7 +336,6 @@ export default function PerfilTab() {
           />
         )}
 
-        {/* Pontos */}
         {pontosGrafico.map((p, i) => (
           <React.Fragment key={i}>
             <Circle
@@ -639,43 +621,6 @@ export default function PerfilTab() {
             </Text>
           )}
         </View>
-
-        {/* Preferências e Conta */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.cardBorder },
-          ]}
-        >
-          <TouchableOpacity style={styles.actionRow} onPress={toggleTheme}>
-            <View style={styles.actionLeft}>
-              <Ionicons
-                name={isDark ? 'sunny-outline' : 'moon-outline'}
-                size={20}
-                color={colors.primary}
-              />
-              <Text style={[styles.actionText, { color: colors.text }]}>
-                Tema: {isDark ? 'Escuro' : 'Claro'}
-              </Text>
-            </View>
-            <Text style={{ color: colors.textMuted, fontSize: 13 }}>Trocar</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.actionRow,
-              { borderTopWidth: 1, borderTopColor: colors.cardBorder },
-            ]}
-            onPress={confirmarLogout}
-          >
-            <View style={styles.actionLeft}>
-              <Ionicons name="log-out-outline" size={20} color="#ef4444" />
-              <Text style={[styles.actionText, { color: '#ef4444' }]}>
-                Sair da conta
-              </Text>
-            </View>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
 
       {/* Modal: Nova Medição */}
@@ -894,14 +839,6 @@ const styles = StyleSheet.create({
   medDate: { fontSize: 13 },
   medValues: { fontSize: 14, fontWeight: '700' },
   hintDelete: { fontSize: 11, marginTop: 6, fontStyle: 'italic' },
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  actionLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  actionText: { fontSize: 15, fontWeight: '600' },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.65)',

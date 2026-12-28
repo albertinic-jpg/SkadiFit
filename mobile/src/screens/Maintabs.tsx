@@ -15,13 +15,14 @@ import ModelosTab from './ModelosTab';
 import CardioTab from './CardioTab';
 import HistoricoTab from './HistoricoTab';
 import PerfilTab from './PerfilTab';
+import ConfiguracoesModal from './ConfiguracoesModal';
 
 type TabKey = 'hoje' | 'modelos' | 'cardio' | 'historico' | 'perfil';
 
 export default function Maintabs() {
-  const { colors, mode, toggleTheme } = useTheme();
-  const isDark = mode === 'dark';
+  const { colors } = useTheme();
   const [activeTab, setActiveTab] = useState<TabKey>('hoje');
+  const [configOpen, setConfigOpen] = useState(false);
 
   const hojeFormatado = new Date().toLocaleDateString('pt-BR', {
     weekday: 'long',
@@ -57,13 +58,13 @@ export default function Maintabs() {
 
         <TouchableOpacity
           style={[
-            styles.themeBtn,
+            styles.settingsBtn,
             { backgroundColor: colors.card, borderColor: colors.cardBorder },
           ]}
-          onPress={toggleTheme}
+          onPress={() => setConfigOpen(true)}
         >
           <Ionicons
-            name={isDark ? 'sunny-outline' : 'moon-outline'}
+            name="settings-outline"
             size={20}
             color={colors.primary}
           />
@@ -181,6 +182,12 @@ export default function Maintabs() {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Modal de Configurações */}
+      <ConfiguracoesModal
+        visible={configOpen}
+        onClose={() => setConfigOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -206,7 +213,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 2,
   },
-  themeBtn: {
+  settingsBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
