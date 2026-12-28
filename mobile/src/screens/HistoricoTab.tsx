@@ -33,6 +33,13 @@ interface SerieDetalhe {
   concluida: boolean;
 }
 
+interface RecordePessoal {
+  exercicio_nome: string;
+  peso_kg: number;
+  repeticoes: string | null;
+  data: string | null;
+}
+
 interface CardioSessao {
   id: string;
   modalidade: string;
@@ -48,6 +55,8 @@ export default function HistoricoTab() {
   const [filtro, setFiltro] = useState<'treinos' | 'cardio'>('treinos');
   const [treinos, setTreinos] = useState<TreinoSessao[]>([]);
   const [cardios, setCardios] = useState<CardioSessao[]>([]);
+  const [recordes, setRecordes] = useState<RecordePessoal[]>([]);
+  const [prsAbertos, setPrsAbertos] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -86,8 +95,49 @@ export default function HistoricoTab() {
     if (tErr) Alert.alert('Erro ao carregar treinos', tErr.message);
     if (cErr) Alert.alert('Erro ao carregar cardios', cErr.message);
 
-    setTreinos((tData as TreinoSessao[]) || []);
+    const treinosLista = (tData as TreinoSessao[]) || [];
+    setTreinos(treinosLista);
     setCardios((cData as CardioSessao[]) || []);
+
+    // Calcula Recordes Pessoais (PRs) a partir das sessões carregadas
+    if (treinosLista.length > 0) {
+      const sessaoIds = treinosLista.map((t) => t.id);
+      const dataPorSessao: Record<string, string | null> = {};
+      treinosLista.forEach((t) => {
+        dataPorSessao[t.id] = t.finalizado_em || t.data_inicio || null;
+      });
+
+      const { data: sData } = await supabase
+        .from('treino_sessao_series')
+        .select('sessao_id, exercicio_nome, peso_kg, repeticoes, concluida')
+        .in('sessao_id', sessaoIds)
+        .eq('concluida', true)
+        .not('peso_kg', 'is', null);
+
+      const mapaPR: Record<string, RecordePessoal> = {};
+      (sData || []).forEach((s: any) => {
+        const peso = Number(s.peso_kg);
+        if (!peso || Number.isNaN(peso)) return;
+
+        const atual = mapaPR[s.exercicio_nome];
+        if (!atual || peso > atual.peso_kg) {
+          mapaPR[s.exercicio_nome] = {
+            exercicio_nome: s.exercicio_nome,
+            peso_kg: peso,
+            repeticoes: s.repeticoes || null,
+            data: dataPorSessao[s.sessao_id] || null,
+          };
+        }
+      });
+
+      const listaPR = Object.values(mapaPR).sort((a, b) =>
+        a.exercicio_nome.localeCompare(b.exercicio_nome)
+      );
+      setRecordes(listaPR);
+    } else {
+      setRecordes([]);
+    }
+
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -142,6 +192,7 @@ export default function HistoricoTab() {
             if (sessaoSelecionada?.id === sessao.id) {
               setSessaoSelecionada(null);
             }
+            carregarHistorico();
           },
         },
       ]
@@ -184,6 +235,14 @@ export default function HistoricoTab() {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+    });
+  };
+
+  const formatarDataCurta = (iso?: string | null) => {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
     });
   };
 
@@ -271,6 +330,62 @@ export default function HistoricoTab() {
           </View>
         </View>
       </View>
+
+      {/* Card de Recordes Pessoais (PRs) */}
+      {recordes.length > 0 && (
+        <View
+          style={[
+            styles.prCard,
+            { backgroundColor: colors.card, borderColor: colors.cardBorder },
+          ]}
+        >
+          <TouchableOpacity
+            style={styles.prHeader}
+            onPress={() => setPrsAbertos((prev) => !prev)}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="trophy-outline" size={18} color={colors.primary} />
+              <Text style={[styles.prTitle, { color: colors.text }]}>
+                Recordes Pessoais ({recordes.length})
+              </Text>
+            </View>
+            <Ionicons
+              name={prsAbertos ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={colors.textMuted}
+            />
+          </TouchableOpacity>
+
+          {prsAbertos && (
+            <View style={styles.prList}>
+              {recordes.map((pr, idx) => (
+                <View
+                  key={pr.exercicio_nome}
+                  style={[
+                    styles.prRow,
+                    idx > 0 && {
+                      borderTopWidth: 1,
+                      borderTopColor: colors.cardBorder,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[styles.prExName, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {pr.exercicio_nome}
+                  </Text>
+                  <Text style={[styles.prValue, { color: colors.primary }]}>
+                    {pr.peso_kg} kg
+                    {pr.repeticoes ? ` × ${pr.repeticoes}` : ''}
+                    {pr.data ? `  (${formatarDataCurta(pr.data)})` : ''}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
 
       {/* Seletor Treinos / Cardio */}
       <View style={styles.filterRow}>
@@ -549,6 +664,42 @@ const styles = StyleSheet.create({
   summaryLabel: {
     fontSize: 12,
     marginTop: 2,
+  },
+  prCard: {
+    marginHorizontal: 20,
+    marginTop: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  prHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  prTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  prList: {
+    marginTop: 8,
+  },
+  prRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    gap: 10,
+  },
+  prExName: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  prValue: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   filterRow: {
     flexDirection: 'row',
