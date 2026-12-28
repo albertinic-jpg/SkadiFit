@@ -46,8 +46,7 @@ export default function HojeTab() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Modal de configurar agenda semanal
-  const [configOpen, setConfigOpen] = useState(false);
+  // Modal para definir treino de um dia
   const [diaEditando, setDiaEditando] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -152,23 +151,9 @@ export default function HojeTab() {
           />
         }
       >
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Treino de Hoje
-          </Text>
-          <TouchableOpacity
-            style={[
-              styles.smallOutlineBtn,
-              { borderColor: colors.cardBorder, backgroundColor: colors.card },
-            ]}
-            onPress={() => setConfigOpen(true)}
-          >
-            <Ionicons name="calendar-outline" size={14} color={colors.primary} />
-            <Text style={[styles.smallOutlineText, { color: colors.text }]}>
-              Agenda
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          Treino de Hoje
+        </Text>
 
         {/* Card principal do treino do dia */}
         {treinoHoje ? (
@@ -203,21 +188,23 @@ export default function HojeTab() {
             </TouchableOpacity>
           </View>
         ) : (
-          <View
+          <TouchableOpacity
+            activeOpacity={0.75}
             style={[
               styles.emptyCard,
               { backgroundColor: colors.card, borderColor: colors.cardBorder },
             ]}
+            onPress={() => setDiaEditando(hojeIndex)}
           >
             <Ionicons name="bed-outline" size={38} color={colors.primary} />
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
               Dia de descanso (ou sem treino definido)
             </Text>
             <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-              Toque em "Agenda" acima para vincular um modelo de treino a{' '}
-              {DIAS_SEMANA[hojeIndex]}.
+              Toque aqui ou em {DIAS_SEMANA[hojeIndex]} na lista abaixo para
+              vincular um modelo de treino.
             </Text>
-          </View>
+          </TouchableOpacity>
         )}
 
         {/* Resumo rápido da semana */}
@@ -276,13 +263,10 @@ export default function HojeTab() {
 
       {/* Modal para escolher o treino de um dia específico */}
       <Modal
-        visible={diaEditando !== null || configOpen}
+        visible={diaEditando !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => {
-          setDiaEditando(null);
-          setConfigOpen(false);
-        }}
+        onRequestClose={() => setDiaEditando(null)}
       >
         <View style={styles.modalOverlay}>
           <View
@@ -294,14 +278,10 @@ export default function HojeTab() {
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {diaEditando !== null
                 ? `Treino para ${DIAS_SEMANA[diaEditando]}`
-                : 'Escolha um dia na lista'}
+                : ''}
             </Text>
 
-            {diaEditando === null ? (
-              <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                Feche este aviso e toque diretamente em qualquer dia da semana em "Sua Semana" para alterar o treino.
-              </Text>
-            ) : (
+            {diaEditando !== null && (
               <ScrollView style={{ maxHeight: 320 }}>
                 <TouchableOpacity
                   style={[
@@ -346,10 +326,7 @@ export default function HojeTab() {
 
             <TouchableOpacity
               style={[styles.modalCloseBtn, { borderColor: colors.cardBorder }]}
-              onPress={() => {
-                setDiaEditando(null);
-                setConfigOpen(false);
-              }}
+              onPress={() => setDiaEditando(null)}
             >
               <Text style={{ color: colors.text, fontWeight: '600' }}>
                 Fechar
@@ -373,22 +350,7 @@ export default function HojeTab() {
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scrollContent: { padding: 20, gap: 16 },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
   sectionTitle: { fontSize: 20, fontWeight: '700' },
-  smallOutlineBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  smallOutlineText: { fontSize: 13, fontWeight: '600' },
   heroCard: { borderRadius: 18, borderWidth: 1, padding: 20, gap: 8 },
   dayBadge: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   heroTitle: { fontSize: 24, fontWeight: '800' },

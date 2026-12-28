@@ -14,8 +14,9 @@ import HojeTab from './HojeTab';
 import ModelosTab from './ModelosTab';
 import CardioTab from './CardioTab';
 import HistoricoTab from './HistoricoTab';
+import PerfilTab from './PerfilTab';
 
-type TabKey = 'hoje' | 'modelos' | 'cardio' | 'historico';
+type TabKey = 'hoje' | 'modelos' | 'cardio' | 'historico' | 'perfil';
 
 export default function Maintabs() {
   const { colors, mode, toggleTheme } = useTheme();
@@ -75,6 +76,7 @@ export default function Maintabs() {
         {activeTab === 'modelos' && <ModelosTab />}
         {activeTab === 'cardio' && <CardioTab />}
         {activeTab === 'historico' && <HistoricoTab />}
+        {activeTab === 'perfil' && <PerfilTab />}
       </View>
 
       {/* Barra de Navegação Inferior */}
@@ -159,6 +161,25 @@ export default function Maintabs() {
             Histórico
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => setActiveTab('perfil')}
+        >
+          <Ionicons
+            name={activeTab === 'perfil' ? 'person' : 'person-outline'}
+            size={22}
+            color={activeTab === 'perfil' ? colors.primary : colors.textMuted}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              { color: activeTab === 'perfil' ? colors.primary : colors.textMuted },
+            ]}
+          >
+            Perfil
+          </Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -208,7 +229,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    minWidth: 64,
+    minWidth: 56,
   },
   tabLabel: {
     fontSize: 11,
