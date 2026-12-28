@@ -12,6 +12,7 @@ import {
   Vibration,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -46,6 +47,9 @@ export default function TreinoAtivoModal({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Descanso padrão do perfil (em segundos)
+  const [descansoPadrao, setDescansoPadrao] = useState(90);
+
   // Cronômetro de descanso (em segundos)
   const [descansoRestante, setDescansoRestante] = useState(0);
   const [timerAtivo, setTimerAtivo] = useState(false);
@@ -62,6 +66,24 @@ export default function TreinoAtivoModal({
 
     async function carregarExercicios() {
       setLoading(true);
+
+      // Busca o descanso padrão configurado pelo usuário
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        const { data: pData } = await supabase
+          .from('perfil_saude')
+          .select('descanso_padrao_seg')
+          .eq('usuario_id', user.id)
+          .maybeSingle();
+
+        if (pData?.descanso_padrao_seg) {
+          setDescansoPadrao(pData.descanso_padrao_seg);
+        }
+      }
+
       const { data, error } = await supabase
         .from('rotina_exercicios')
         .select(`
@@ -143,12 +165,13 @@ export default function TreinoAtivoModal({
     return () => clearInterval(interval);
   }, [visible]);
 
-  // Contador do descanso com vibração e alerta ao zerar
+  // Contador do descanso com feedback háptico, vibração e alerta ao zerar
   useEffect(() => {
     if (!timerAtivo) return;
 
     if (descansoRestante <= 0) {
       setTimerAtivo(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Vibration.vibrate([0, 400, 200, 400]);
       Alert.alert('Descanso finalizado!', 'Hora da próxima série.');
       return;
@@ -167,17 +190,26 @@ export default function TreinoAtivoModal({
   };
 
   function toggleSerie(exId: string, numeroSerie: number) {
+    let marcouComoConcluida = false;
+
     setExercicios((prev) =>
       prev.map((ex) => {
         if (ex.id !== exId) return ex;
         return {
           ...ex,
-          series: ex.series.map((s) =>
-            s.numero === numeroSerie ? { ...s, concluida: !s.concluida } : s
-          ),
+          series: ex.series.map((s) => {
+            if (s.numero !== numeroSerie) return s;
+            const novoStatus = !s.concluida;
+            if (novoStatus) marcouComoConcluida = true;
+            return { ...s, concluida: novoStatus };
+          }),
         };
       })
     );
+
+    if (marcouComoConcluida) {
+      iniciarDescanso(descansoPadrao);
+    }
   }
 
   function atualizarCampo(
@@ -341,20 +373,37 @@ export default function TreinoAtivoModal({
           <Text style={[styles.restLabel, { color: colors.textMuted }]}>
             {timerAtivo
               ? `Descanso: ${formatarTempo(descansoRestante)}`
-              : 'Descanso rápido:'}
+              : 'Descanso:'}
           </Text>
           <View style={styles.restButtons}>
-            {[60, 90, 120].map((seg) => (
-              <TouchableOpacity
-                key={seg}
-                style={[styles.restChip, { backgroundColor: colors.inputBg }]}
-                onPress={() => iniciarDescanso(seg)}
-              >
-                <Text style={[styles.restChipText, { color: colors.text }]}>
-                  {seg}s
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {[60, 90, 120, 150].map((seg) => {
+              const isPadrao = descansoPadrao === seg && !timerAtivo;
+              return (
+                <TouchableOpacity
+                  key={seg}
+                  style={[
+                    styles.restChip,
+                    {
+                      backgroundColor: isPadrao
+                        ? colors.primary
+                        : colors.inputBg,
+                    },
+                  ]}
+                  onPress={() => iniciarDescanso(seg)}
+                >
+                  <Text
+                    style={[
+                      styles.restChipText,
+                      {
+                        color: isPadrao ? colors.primaryText : colors.text,
+                      },
+                    ]}
+                  >
+                    {seg}s
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
             {timerAtivo && (
               <TouchableOpacity
                 style={[styles.restChip, { backgroundColor: colors.primary }]}
